@@ -1,0 +1,247 @@
+<!--
+  Page: Transactions
+  Description: Manage borrowing and issuing books. Add, edit, delete transactions. Search and pagination included.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Management - Transactions</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif;}
+    body { display:flex; min-height:100vh; background: linear-gradient(135deg,#1f1c2c,#928dab); color:#fff;}
+
+    /* Sidebar */
+    .sidebar { width:220px; background:#2c2a4a; padding:20px; display:flex; flex-direction:column; }
+    .sidebar h2 { margin-bottom:30px; text-align:center; color:#ffd700; }
+    .sidebar a { color:#fff; text-decoration:none; margin:10px 0; padding:10px; border-radius:8px; transition:0.3s; }
+    .sidebar a:hover { background:#ffd700; color:#2c2a4a; }
+
+    /* Main content */
+    .main { flex:1; padding:30px; }
+
+    /* Search Box */
+    .search-box { margin-bottom:20px; }
+    .search-box input { width:100%; padding:12px 15px; border-radius:10px; border:none; font-size:16px; }
+
+    /* Add Transaction Form */
+    .form-container {
+      background: rgba(255,255,255,0.1); padding:20px; border-radius:15px; backdrop-filter: blur(10px); margin-bottom:20px;
+    }
+    .form-container input, .form-container select { padding:10px; margin:5px; border-radius:8px; border:none; font-size:14px; }
+    .form-container button {
+      padding:10px 20px; border:none; border-radius:8px; background:#ffd700; color:#2c2a4a; cursor:pointer; font-weight:bold;
+      transition:0.3s;
+    }
+    .form-container button:hover { background:#e6c200; }
+
+    /* Transactions Table */
+    table { width:100%; border-collapse:collapse; border-radius:10px; overflow:hidden; background: rgba(255,255,255,0.1); }
+    th, td { padding:12px 15px; text-align:left; color:#fff; }
+    th { background: rgba(255,255,255,0.2); cursor:pointer; }
+    tr:nth-child(even) { background: rgba(255,255,255,0.05); }
+    tr:hover { background: rgba(255,255,255,0.2); }
+
+    /* Buttons */
+    .edit-btn, .delete-btn {
+      padding:5px 10px; border:none; border-radius:6px; cursor:pointer; font-weight:bold; margin-right:5px;
+    }
+    .edit-btn { background:#4caf50; color:#fff; }
+    .delete-btn { background:#f44336; color:#fff; }
+
+    /* Pagination */
+    .pagination { margin-top:15px; display:flex; gap:10px; }
+    .pagination button {
+      padding:8px 12px; border:none; border-radius:6px; background:#ffd700; color:#2c2a4a; cursor:pointer;
+    }
+    .pagination button.active { background:#e6c200; }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>LIBRARY</h2>
+    <a href="index.html">Dashboard</a>
+    <a href="books.html">Books</a>
+    <a href="users.html">Users</a>
+    <a href="transactions.html">Transactions</a>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+    <div class="search-box">
+      <input type="text" id="transactionSearch" placeholder="Search by book, user, or status...">
+    </div>
+
+    <!-- Add Transaction Form -->
+    <div class="form-container">
+      <h3>Add Transaction</h3>
+      <input type="text" id="transactionUser" placeholder="User Name">
+      <input type="text" id="transactionBook" placeholder="Book Title">
+      <input type="date" id="issueDate">
+      <input type="date" id="returnDate">
+      <select id="transactionStatus">
+        <option value="Issued">Issued</option>
+        <option value="Returned">Returned</option>
+      </select>
+      <button onclick="addTransaction()">Add Transaction</button>
+    </div>
+
+    <!-- Transactions Table -->
+    <table id="transactionsTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th onclick="sortTable(1)">User</th>
+          <th onclick="sortTable(2)">Book</th>
+          <th>Issue Date</th>
+          <th>Return Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Filled dynamically -->
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <script>
+    let transactions = [
+      {id:1,user:"John Doe",book:"Book A",issue:"2025-11-01",return:"2025-11-10",status:"Issued"},
+      {id:2,user:"Jane Smith",book:"Book B",issue:"2025-11-02",return:"2025-11-12",status:"Returned"},
+      {id:3,user:"Alice Brown",book:"Book C",issue:"2025-11-05",return:"2025-11-15",status:"Issued"},
+    ];
+
+    let currentPage = 1;
+    const rowsPerPage = 4;
+
+    function renderTable(){
+      const tbody = document.querySelector("#transactionsTable tbody");
+      tbody.innerHTML="";
+      const start=(currentPage-1)*rowsPerPage;
+      const end=start+rowsPerPage;
+      const paginated=transactions.slice(start,end);
+      paginated.forEach(t=>{
+        const tr=document.createElement("tr");
+        tr.innerHTML=`
+          <td>${t.id}</td>
+          <td>${t.user}</td>
+          <td>${t.book}</td>
+          <td>${t.issue}</td>
+          <td>${t.return}</td>
+          <td>${t.status}</td>
+          <td>
+            <button class="edit-btn" onclick="editTransaction(${t.id})">Edit</button>
+            <button class="delete-btn" onclick="deleteTransaction(${t.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      renderPagination();
+    }
+
+    function renderPagination(){
+      const totalPages=Math.ceil(transactions.length/rowsPerPage);
+      const pagination=document.getElementById("pagination");
+      pagination.innerHTML="";
+      for(let i=1;i<=totalPages;i++){
+        const btn=document.createElement("button");
+        btn.innerText=i;
+        if(i===currentPage) btn.classList.add("active");
+        btn.onclick=()=>{currentPage=i; renderTable();}
+        pagination.appendChild(btn);
+      }
+    }
+
+    function addTransaction(){
+      const user=document.getElementById("transactionUser").value;
+      const book=document.getElementById("transactionBook").value;
+      const issue=document.getElementById("issueDate").value;
+      const ret=document.getElementById("returnDate").value;
+      const status=document.getElementById("transactionStatus").value;
+      if(user && book && issue && ret && status){
+        const id = transactions.length ? transactions[transactions.length-1].id + 1 : 1;
+        transactions.push({id,user,book,issue,return:ret,status});
+        document.getElementById("transactionUser").value="";
+        document.getElementById("transactionBook").value="";
+        document.getElementById("issueDate").value="";
+        document.getElementById("returnDate").value="";
+        renderTable();
+      }
+    }
+
+    function editTransaction(id){
+      const t=transactions.find(tr=>tr.id===id);
+      const newUser=prompt("Enter User Name:", t.user);
+      const newBook=prompt("Enter Book Title:", t.book);
+      const newIssue=prompt("Enter Issue Date (YYYY-MM-DD):", t.issue);
+      const newReturn=prompt("Enter Return Date (YYYY-MM-DD):", t.return);
+      const newStatus=prompt("Enter Status (Issued/Returned):", t.status);
+      if(newUser && newBook && newIssue && newReturn && newStatus){
+        t.user=newUser;
+        t.book=newBook;
+        t.issue=newIssue;
+        t.return=newReturn;
+        t.status=newStatus;
+        renderTable();
+      }
+    }
+
+    function deleteTransaction(id){
+      if(confirm("Are you sure you want to delete this transaction?")){
+        transactions=transactions.filter(tr=>tr.id!==id);
+        renderTable();
+      }
+    }
+
+    document.getElementById("transactionSearch").addEventListener("input", function(){
+      const query=this.value.toLowerCase();
+      const filtered=transactions.filter(t=>t.user.toLowerCase().includes(query)||t.book.toLowerCase().includes(query)||t.status.toLowerCase().includes(query));
+      currentPage=1;
+      renderFilteredTable(filtered);
+    });
+
+    function renderFilteredTable(filtered){
+      const tbody=document.querySelector("#transactionsTable tbody");
+      tbody.innerHTML="";
+      const start=(currentPage-1)*rowsPerPage;
+      const end=start+rowsPerPage;
+      filtered.slice(start,end).forEach(t=>{
+        const tr=document.createElement("tr");
+        tr.innerHTML=`
+          <td>${t.id}</td>
+          <td>${t.user}</td>
+          <td>${t.book}</td>
+          <td>${t.issue}</td>
+          <td>${t.return}</td>
+          <td>${t.status}</td>
+          <td>
+            <button class="edit-btn" onclick="editTransaction(${t.id})">Edit</button>
+            <button class="delete-btn" onclick="deleteTransaction(${t.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      renderPagination();
+    }
+
+    function sortTable(colIndex){
+      const keys=["user","book"];
+      const key=keys[colIndex-1];
+      transactions.sort((a,b)=>{
+        if(a[key]<b[key]) return -1;
+        if(a[key]>b[key]) return 1;
+        return 0;
+      });
+      renderTable();
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>

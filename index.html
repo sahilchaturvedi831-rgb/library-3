@@ -1,0 +1,237 @@
+<!--
+  Page: Index / Dashboard
+  Description: Home page of Library Management System with navigation, search, and quick stats cards
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Management - Dashboard</title>
+  <style>
+    /* Reset */
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+    body {
+      display: flex;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1f1c2c, #928dab);
+      color: #fff;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background: #2c2a4a;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar h2 {
+      margin-bottom: 30px;
+      text-align: center;
+      font-size: 22px;
+      color: #ffd700;
+    }
+
+    .sidebar a {
+      color: #fff;
+      text-decoration: none;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+      transition: 0.3s;
+    }
+
+    .sidebar a:hover {
+      background: #ffd700;
+      color: #2c2a4a;
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      padding: 30px;
+    }
+
+    /* Search Box */
+    .search-box {
+      margin-bottom: 20px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: none;
+      font-size: 16px;
+    }
+
+    /* Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      transition: 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .card h3 {
+      font-size: 18px;
+      margin-bottom: 10px;
+      color: #ffd700;
+    }
+
+    .card p {
+      font-size: 24px;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    /* Transaction Table */
+    table {
+      width: 100%;
+      margin-top: 30px;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 12px 15px;
+      text-align: left;
+      color: #fff;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    tr:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>LIBRARY</h2>
+    <a href="index.html">Dashboard</a>
+    <a href="books.html">Books</a>
+    <a href="users.html">Users</a>
+    <a href="transactions.html">Transactions</a>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+    <div class="search-box">
+      <input type="text" placeholder="Search across books/users/transactions..." id="mainSearch">
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="cards">
+      <div class="card">
+        <h3>Total Books</h3>
+        <p id="totalBooks">0</p>
+      </div>
+      <div class="card">
+        <h3>Total Users</h3>
+        <p id="totalUsers">0</p>
+      </div>
+      <div class="card">
+        <h3>Borrowed</h3>
+        <p id="borrowedBooks">0</p>
+      </div>
+      <div class="card">
+        <h3>Available</h3>
+        <p id="availableBooks">0</p>
+      </div>
+    </div>
+
+    <!-- Recent Transactions Table -->
+    <h2 style="margin-top:30px; color:#ffd700;">Recent Transactions</h2>
+    <table id="recentTransactions">
+      <thead>
+        <tr>
+          <th>Book</th>
+          <th>User</th>
+          <th>Type</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Filled dynamically by JS -->
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // Example JSON Data
+    const books = [
+      {id:1,title:"Book A",author:"Author X",category:"Fiction"},
+      {id:2,title:"Book B",author:"Author Y",category:"Science"},
+      {id:3,title:"Book C",author:"Author Z",category:"Novel"}
+    ];
+
+    const users = [
+      {id:1,name:"John Doe",email:"john@example.com"},
+      {id:2,name:"Jane Smith",email:"jane@example.com"}
+    ];
+
+    const transactions = [
+      {userId:1,bookId:2,type:"Borrow",date:"2025-01-12"},
+      {userId:2,bookId:1,type:"Issue",date:"2025-01-13"}
+    ];
+
+    // Fill stats cards
+    document.getElementById("totalBooks").innerText = books.length;
+    document.getElementById("totalUsers").innerText = users.length;
+    document.getElementById("borrowedBooks").innerText = transactions.filter(t => t.type==="Borrow").length;
+    document.getElementById("availableBooks").innerText = books.length - transactions.filter(t => t.type==="Borrow").length;
+
+    // Fill recent transactions table
+    const tbody = document.querySelector("#recentTransactions tbody");
+    transactions.forEach(t => {
+      const book = books.find(b => b.id === t.bookId);
+      const user = users.find(u => u.id === t.userId);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${book.title}</td>
+        <td>${user.name}</td>
+        <td>${t.type}</td>
+        <td>${t.date}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Main search functionality
+    document.getElementById("mainSearch").addEventListener("input", function(){
+      const query = this.value.toLowerCase();
+      document.querySelectorAll("#recentTransactions tbody tr").forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(query) ? "" : "none";
+      });
+    });
+  </script>
+</body>
+</html>
